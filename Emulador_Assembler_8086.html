@@ -76,12 +76,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </head>
 <body>
 <header class="noprint">
-  <h1>Emulador Assembler 8086 · Grupo 5</h1>
+  <h1>Emulador Assembler 8086 · Aprendiz de Brujo</h1>
   <p class="sub">Funciona sin internet: abre este archivo en Chrome, Edge o Firefox. Ejecuta el código Assembler real del taller y muestra el resultado en la consola.</p>
 </header>
 <main>
   <div class="printhead">
-    <h2 style="margin:0">Emulador Assembler 8086 · Grupo 5 – UNIAJC</h2>
+    <h2 style="margin:0">Emulador Assembler 8086 · Aprendiz de Brujo</h2>
     <p id="phInfo" style="margin:4px 0 0"></p>
   </div>
 
@@ -127,7 +127,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <label>A<input id="ta" class="num" value="5" maxlength="3" autocomplete="off"></label>
         <label>B<input id="tb" class="num" value="3" maxlength="3" autocomplete="off"></label>
       </div>
-      <div class="btns"><button class="run" id="bTaller">▶ Ejecutar Grupo5_ejercicioi.asm</button></div>
+      <div class="btns"><button class="run" id="bTaller">▶ Ejecutar Calculadora.asm</button></div>
       <p class="note">Programa original del Anexo 2B: suma, resta con signo, producto, división y potencia.</p>
     </div>
   </section>
@@ -176,7 +176,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>
 /* ===================== Programas ===================== */
 const PRESETS = {
-fact: `; GRUPO 5 - EJERCICIO 5 - FACTORIAL
+fact: `; FACTORIAL EN ASSEMBLER 8086
 ; Arquitectura x8086 / emu8086 / DOS
 ; Entrada validada: numero entero entre 0 y 5.
 ; 0! = 1 y 5! = 120.
@@ -267,7 +267,7 @@ mostrar:
     ret
 imprimir16 endp
 `,
-calc3: `; CALCULADORA DE TRES VALORES - GRUPO 5
+calc3: `; CALCULADORA DE TRES VALORES
 ; Lee n1, n2, n3 (0-255) y una operacion: + - * /
 ;   +  n1 + n2 + n3
 ;   -  n1 - n2 - n3   (muestra el signo si es negativo)
@@ -467,7 +467,7 @@ emitir:
     ret
 end
 `,
-taller: `; Grupo5_ejercicioi.asm - Calculadora basica en Assembler 8086
+taller: `; Calculadora.asm - Calculadora basica en Assembler 8086
 org 100h
 jmp inicio
 m1 db 'A (0-255): $'
@@ -631,7 +631,7 @@ inicio:
 `
 };
 PRESETS.factx = [
-  ['; GRUPO 5 - EJERCICIO 5 - FACTORIAL', '; GRUPO 5 - EJERCICIO 5 - FACTORIAL (VERSION EXTENDIDA 0..8)'],
+  ['; FACTORIAL EN ASSEMBLER 8086', '; FACTORIAL EN ASSEMBLER 8086 (VERSION EXTENDIDA 0..8)'],
   ['; Entrada validada: numero entero entre 0 y 5.', '; Entrada validada: numero entero entre 0 y 8.'],
   ['; 0! = 1 y 5! = 120.', '; 0! = 1 y 8! = 40320 (el mayor que cabe en 16 bits).'],
   ["(0..5): $'", "(0..8): $'"],
