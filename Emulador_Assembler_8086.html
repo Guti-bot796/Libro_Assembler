@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulador Assembler 8086</title>
+<style>
+:root{
+  --bg:#F5F2EB; --card:#FCFBF8; --ink:#14213D; --body:#3E4A5E; --line:#D9D3C4;
+  --blue:#25599A; --green:#1B7A5A; --amber:#A8620F; --yellow:#FFE45C;
+  --con-bg:#0F1724; --con-fg:#9FE6B8; --con-dim:#6B7C93;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161F; --card:#18212D; --ink:#EEF2F7; --body:#B7C2D0; --line:#2C3747;
+    --blue:#6FA3E8; --green:#4CC497; --amber:#F0A54B;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-size:15px;line-height:1.45}
+header{padding:20px 24px 8px;max-width:1400px;margin:0 auto}
+h1{margin:0;font-size:26px}
+.sub{color:var(--body);margin:4px 0 0}
+main{max-width:1400px;margin:0 auto;padding:12px 24px 40px;display:flex;flex-direction:column;gap:18px}
+.demos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:18px}
+.card .tag{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.c1{border-top:6px solid var(--blue)} .c1 .tag{color:var(--blue)}
+.c2{border-top:6px solid var(--green)} .c2 .tag{color:var(--green)}
+.c3{border-top:6px solid var(--amber)} .c3 .tag{color:var(--amber)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--body)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+input.num{width:84px;font-family:Consolas,"Courier New",monospace;font-size:17px;font-weight:700}
+button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:9px 16px;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.run{background:var(--green);color:#fff}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.note{font-size:13px;color:var(--body);margin:0}
+.ide{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel h3{margin:0;font-size:15px}
+#code{width:100%;height:470px;font-family:Consolas,"Courier New",monospace;font-size:14px;line-height:1.45;white-space:pre;tab-size:4;resize:vertical}
+#kbd{width:100%;height:70px;font-family:Consolas,"Courier New",monospace;resize:vertical}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.console{background:var(--con-bg);color:var(--con-fg);font-family:Consolas,"Courier New",monospace;font-size:15px;border-radius:10px;padding:12px 14px;min-height:230px;max-height:360px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0}
+.cin{display:flex;gap:8px}
+.cin input{flex:1;font-family:Consolas,"Courier New",monospace;background:var(--con-bg);color:var(--con-fg);border-color:#33435A}
+.cin input:disabled{opacity:.45}
+.status{font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.status.ok{border-color:var(--green)} .status.err{border-color:#C0392B;color:#C0392B} .status.wait{border-color:var(--amber)}
+.regs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.reg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:Consolas,"Courier New",monospace}
+.reg b{display:block;font-size:12px;color:var(--blue)}
+.reg span{font-size:15px}
+.flags{display:flex;gap:6px;flex-wrap:wrap;font-family:Consolas,"Courier New",monospace;font-size:13px}
+.flag{padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+.flag.on{background:var(--yellow);color:#14213D;border-color:var(--yellow);font-weight:700}
+.verify{border-radius:10px;padding:10px 12px;background:var(--bg);border:1px dashed var(--line);font-size:14px}
+.verify b{color:var(--green)}
+.verify .bad{color:#C0392B}
+.printhead{display:none}
+@media (max-width:980px){ .demos,.ide{grid-template-columns:1fr} }
+@media print{
+  body{background:#fff;color:#000}
+  .noprint{display:none !important}
+  .printhead{display:block;margin-bottom:10px}
+  main{padding:0}
+  .ide{display:block}
+  .panel{border:0;padding:0}
+  .console{background:#fff;color:#000;border:1px solid #999;max-height:none}
+  .status,.reg,.verify{background:#fff}
+}
+</style>
+</head>
+<body>
+<header class="noprint">
+  <h1>Emulador Assembler 8086 · Grupo 5</h1>
+  <p class="sub">Funciona sin internet: abre este archivo en Chrome, Edge o Firefox. Ejecuta el código Assembler real del taller y muestra el resultado en la consola.</p>
+</header>
+<main>
+  <div class="printhead">
+    <h2 style="margin:0">Emulador Assembler 8086 · Grupo 5 – UNIAJC</h2>
+    <p id="phInfo" style="margin:4px 0 0"></p>
+  </div>
+
+  <section class="demos noprint">
+    <div class="card c1">
+      <span class="tag">Factorial</span>
+      <h2>Calcular n!</h2>
+      <div class="row">
+        <label>n<input id="fn" class="num" value="5" maxlength="3" autocomplete="off"></label>
+        <label>Versión del programa
+          <select id="fver">
+            <option value="fact">Original del taller (0 a 5)</option>
+            <option value="factx">Extendida (0 a 8)</option>
+          </select>
+        </label>
+      </div>
+      <div class="btns"><button class="run" id="bFact">▶ Calcular n!</button></div>
+      <p class="note">8! = 40 320 es el mayor factorial que cabe en 16 bits (máx. 65 535).</p>
+    </div>
+    <div class="card c2">
+      <span class="tag">Calculadora · 3 valores</span>
+      <h2>n1, n2, n3 y una operación</h2>
+      <div class="row">
+        <label>n1<input id="n1" class="num" value="20" maxlength="3" autocomplete="off"></label>
+        <label>n2<input id="n2" class="num" value="5" maxlength="3" autocomplete="off"></label>
+        <label>n3<input id="n3" class="num" value="3" maxlength="3" autocomplete="off"></label>
+        <label>Operación
+          <select id="op">
+            <option value="+">Suma (n1 + n2 + n3)</option>
+            <option value="-">Resta (n1 − n2 − n3)</option>
+            <option value="*">Multiplicación (n1 × n2 × n3)</option>
+            <option value="/">División ((n1 ÷ n2) ÷ n3)</option>
+          </select>
+        </label>
+      </div>
+      <div class="btns"><button class="run" id="bCalc3">▶ Calcular</button></div>
+      <p class="note">Valores de 0 a 255. Controla división entre cero y desbordamiento de 16 bits.</p>
+    </div>
+    <div class="card c3">
+      <span class="tag">Calculadora del taller</span>
+      <h2>A y B: las 5 operaciones</h2>
+      <div class="row">
+        <label>A<input id="ta" class="num" value="5" maxlength="3" autocomplete="off"></label>
+        <label>B<input id="tb" class="num" value="3" maxlength="3" autocomplete="off"></label>
+      </div>
+      <div class="btns"><button class="run" id="bTaller">▶ Ejecutar Grupo5_ejercicioi.asm</button></div>
+      <p class="note">Programa original del Anexo 2B: suma, resta con signo, producto, división y potencia.</p>
+    </div>
+  </section>
+
+  <section class="ide">
+    <div class="panel">
+      <div class="row noprint" style="justify-content:space-between">
+        <label>Programa
+          <select id="preset">
+            <option value="fact">Factorial – original del taller (0..5)</option>
+            <option value="factx">Factorial – extendido (0..8)</option>
+            <option value="calc3">Calculadora de 3 valores</option>
+            <option value="taller">Calculadora del taller (A, B)</option>
+            <option value="blank">Programa en blanco</option>
+          </select>
+        </label>
+        <span class="note" id="lineInfo"></span>
+      </div>
+      <h3 class="noprint">Código Assembler (puedes editarlo)</h3>
+      <textarea id="code" spellcheck="false" aria-label="Código Assembler"></textarea>
+      <label class="noprint">Entrada de teclado (cada línea equivale a escribir y pulsar Enter)
+        <textarea id="kbd" spellcheck="false"></textarea>
+      </label>
+      <div class="btns noprint">
+        <button class="run" id="bRun">▶ Ejecutar</button>
+        <button id="bStep">⏭ Paso a paso</button>
+        <button class="alt" id="bReset">⟲ Reiniciar</button>
+        <button class="alt" id="bPrint">🖨 Imprimir resultado</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Consola (salida de INT 21h)</h3>
+      <pre class="console" id="con" aria-live="polite"></pre>
+      <div class="cin noprint">
+        <input id="cin" placeholder="Cuando el programa pida datos, escribe aquí y pulsa Enter" disabled autocomplete="off">
+      </div>
+      <div class="status" id="status">Listo. Elige un ejemplo o pulsa ▶ Ejecutar.</div>
+      <div class="verify" id="verify" hidden></div>
+      <h3>Registros</h3>
+      <div class="regs" id="regs"></div>
+      <div class="flags" id="flags"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ===================== Programas ===================== */
+const PRESETS = {
+fact: `; GRUPO 5 - EJERCICIO 5 - FACTORIAL
+; Arquitectura x8086 / emu8086 / DOS
+; Entrada validada: numero entero entre 0 y 5.
+; 0! = 1 y 5! = 120.
+org 100h
+jmp inicio
+
+mensaje db 13,10,'Numero para factorial (0..5): $'
+error   db 13,10,'ERROR: ingrese un entero entre 0 y 5.$'
+salida  db 13,10,'Factorial = $'
+buf     db 5,0,5 dup(0)
+
+inicio:
+    mov dx,offset mensaje
+    call texto
+    call leer0a5
+    mov cx,ax
+    mov ax,1
+    jcxz mostrar_factorial
+calcular:
+    mul cx
+    loop calcular
+mostrar_factorial:
+    mov dx,offset salida
+    push ax
+    call texto
+    pop ax
+    call imprimir16
+    mov ax,4c00h
+    int 21h
+
+; Imprimir cadena DOS DS:DX hasta '$'.
+texto proc
+    push ax
+    mov ah,09h
+    int 21h
+    pop ax
+    ret
+texto endp
+
+; Leer y validar exactamente un digito 0..5.
+leer0a5 proc
+reintentar:
+    mov byte ptr [buf+1],0
+    mov dx,offset buf
+    mov ah,0ah
+    int 21h
+    cmp byte ptr [buf+1],1
+    jne dato_invalido
+    mov al,[buf+2]
+    cmp al,'0'
+    jb dato_invalido
+    cmp al,'5'
+    ja dato_invalido
+    sub al,'0'
+    xor ah,ah
+    ret
+dato_invalido:
+    mov dx,offset error
+    call texto
+    jmp reintentar
+leer0a5 endp
+
+; Mostrar AX como entero decimal sin signo.
+imprimir16 proc
+    push ax
+    push bx
+    push cx
+    push dx
+    mov bx,10
+    xor cx,cx
+convertir:
+    xor dx,dx
+    div bx
+    push dx
+    inc cx
+    test ax,ax
+    jnz convertir
+mostrar:
+    pop dx
+    add dl,'0'
+    mov ah,02h
+    int 21h
+    loop mostrar
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+imprimir16 endp
+`,
+calc3: `; CALCULADORA DE TRES VALORES - GRUPO 5
+; Lee n1, n2, n3 (0-255) y una operacion: + - * /
+;   +  n1 + n2 + n3
+;   -  n1 - n2 - n3   (muestra el signo si es negativo)
+;   *  n1 * n2 * n3   (avisa si desborda 16 bits)
+;   /  (n1 / n2) / n3 (cociente y residuo final; controla el cero)
+org 100h
+jmp inicio
+
+m1     db 'n1 (0-255): $'
+m2     db 13,10,'n2 (0-255): $'
+m3     db 13,10,'n3 (0-255): $'
+mop    db 13,10,'Operacion (+ - * /): $'
+mres   db 13,10,'Resultado: $'
+mresto db '  residuo final: $'
+me     db 13,10,'Error: divisor cero$'
+mo     db 13,10,'Desborda 16 bits$'
+mi     db 13,10,'Entrada invalida$'
+mbad   db 13,10,'Operacion invalida$'
+n1     dw 0
+n2     dw 0
+n3     dw 0
+buf    db 5,0,5 dup(0)
+
+inicio:
+    mov dx,offset m1
+    call texto
+    call leer
+    mov [n1],ax
+    mov dx,offset m2
+    call texto
+    call leer
+    mov [n2],ax
+    mov dx,offset m3
+    call texto
+    call leer
+    mov [n3],ax
+pedir_op:
+    mov dx,offset mop
+    call texto
+    mov byte ptr [buf+1],0
+    mov dx,offset buf
+    mov ah,0Ah
+    int 21h
+    cmp byte ptr [buf+1],1
+    jne op_mal
+    mov al,[buf+2]
+    cmp al,'+'
+    je sumar
+    cmp al,'-'
+    je restar
+    cmp al,'*'
+    je multiplicar
+    cmp al,'/'
+    je dividir
+op_mal:
+    mov dx,offset mbad
+    call texto
+    jmp pedir_op
+
+sumar:
+    mov ax,[n1]
+    add ax,[n2]
+    add ax,[n3]
+    call mostrar
+    jmp salir
+
+restar:
+    mov ax,[n1]
+    sub ax,[n2]
+    sub ax,[n3]
+    push ax
+    mov dx,offset mres
+    call texto
+    pop ax
+    or ax,ax
+    jns resta_ok
+    neg ax
+    push ax
+    mov dl,'-'
+    mov ah,02h
+    int 21h
+    pop ax
+resta_ok:
+    call numero
+    jmp salir
+
+multiplicar:
+    mov ax,[n1]
+    mul word ptr [n2]
+    or dx,dx
+    jnz exceso
+    mul word ptr [n3]
+    or dx,dx
+    jnz exceso
+    call mostrar
+    jmp salir
+exceso:
+    mov dx,offset mo
+    call texto
+    jmp salir
+
+dividir:
+    mov bx,[n2]
+    cmp bx,0
+    je div_cero
+    mov ax,[n1]
+    xor dx,dx
+    div bx
+    mov bx,[n3]
+    cmp bx,0
+    je div_cero
+    xor dx,dx
+    div bx
+    push dx
+    call mostrar
+    mov dx,offset mresto
+    call texto
+    pop ax
+    call numero
+    jmp salir
+div_cero:
+    mov dx,offset me
+    call texto
+
+salir:
+    mov ax,4C00h
+    int 21h
+
+; Muestra 'Resultado: ' y el numero de AX.
+mostrar:
+    push ax
+    mov dx,offset mres
+    call texto
+    pop ax
+    call numero
+    ret
+
+; Imprime la cadena DS:DX terminada en $.
+texto:
+    mov ah,09h
+    int 21h
+    ret
+
+; Lee un decimal de 0 a 255 y lo devuelve en AX.
+leer:
+    mov byte ptr [buf+1],0
+    mov dx,offset buf
+    mov ah,0Ah
+    int 21h
+    xor cx,cx
+    mov cl,[buf+1]
+    jcxz mal
+    cmp cl,3
+    ja mal
+    mov si,offset buf+2
+    xor ax,ax
+    mov bx,10
+digito:
+    mov dl,[si]
+    cmp dl,'0'
+    jb mal
+    cmp dl,'9'
+    ja mal
+    sub dl,'0'
+    xor dh,dh
+    push dx
+    mul bx
+    pop dx
+    add ax,dx
+    cmp ax,255
+    ja mal
+    inc si
+    loop digito
+    ret
+mal:
+    mov dx,offset mi
+    call texto
+    jmp leer
+
+; Imprime AX como decimal sin signo.
+numero:
+    mov bx,10
+    xor cx,cx
+extraer:
+    xor dx,dx
+    div bx
+    push dx
+    inc cx
+    or ax,ax
+    jnz extraer
+emitir:
+    pop dx
+    add dl,'0'
+    mov ah,02h
+    int 21h
+    loop emitir
+    ret
+end
+`,
+taller: `; Grupo5_ejercicioi.asm - Calculadora basica en Assembler 8086
+org 100h
+jmp inicio
+m1 db 'A (0-255): $'
+m2 db 13,10,'B (0-255): $'
+ms db 13,10,'Suma: $'
+mr db 13,10,'Resta: $'
+mm db 13,10,'Producto: $'
+md db 13,10,'Division: $'
+mp db 13,10,'Potencia: $'
+me db 13,10,'Error: divisor cero$'
+mo db 'Desborda 16 bits$'
+mi db 13,10,'Entrada invalida$'
+a dw 0
+b dw 0
+buf db 5,0,5 dup(0)
+
+inicio:
+    mov dx,offset m1
+    call texto
+    call leer
+    mov [a],ax
+    mov dx,offset m2
+    call texto
+    call leer
+    mov [b],ax
+
+    mov dx,offset ms
+    call texto
+    mov ax,[a]
+    add ax,[b]
+    call numero
+
+    mov dx,offset mr
+    call texto
+    mov ax,[a]
+    sub ax,[b]
+    jns resta_ok
+    neg ax
+    push ax
+    mov dl,'-'
+    mov ah,02h
+    int 21h
+    pop ax
+resta_ok:
+    call numero
+
+    mov dx,offset mm
+    call texto
+    mov ax,[a]
+    mul word ptr [b]
+    call numero
+
+    mov dx,offset md
+    call texto
+    mov bx,[b]
+    cmp bx,0
+    jne dividir
+    mov dx,offset me
+    call texto
+    jmp potencia
+dividir:
+    mov ax,[a]
+    xor dx,dx
+    div bx
+    call numero
+
+potencia:
+    mov dx,offset mp
+    call texto
+    mov cx,[b]
+    mov bx,[a]
+    mov ax,1
+    jcxz pot_ok
+ciclo:
+    mul bx
+    or dx,dx
+    jnz exceso
+    loop ciclo
+pot_ok:
+    call numero
+    jmp salir
+exceso:
+    mov dx,offset mo
+    call texto
+
+salir:
+    mov ax,4C00h
+    int 21h
+
+texto:
+    mov ah,09h
+    int 21h
+    ret
+
+leer:
+    mov byte ptr [buf+1],0
+    mov dx,offset buf
+    mov ah,0Ah
+    int 21h
+    xor cx,cx
+    mov cl,[buf+1]
+    jcxz mal
+    cmp cl,3
+    ja mal
+    mov si,offset buf+2
+    xor ax,ax
+    mov bx,10
+digito:
+    mov dl,[si]
+    cmp dl,'0'
+    jb mal
+    cmp dl,'9'
+    ja mal
+    sub dl,'0'
+    xor dh,dh
+    push dx
+    mul bx
+    pop dx
+    add ax,dx
+    cmp ax,255
+    ja mal
+    inc si
+    loop digito
+    ret
+mal:
+    mov dx,offset mi
+    call texto
+    jmp leer
+
+numero:
+    mov bx,10
+    xor cx,cx
+extraer:
+    xor dx,dx
+    div bx
+    push dx
+    inc cx
+    or ax,ax
+    jnz extraer
+emitir:
+    pop dx
+    add dl,'0'
+    mov ah,02h
+    int 21h
+    loop emitir
+    ret
+end
+`,
+blank: `; Escribe aqui tu programa .COM para emu8086
+org 100h
+jmp inicio
+
+msg db 'Hola desde el 8086!$'
+
+inicio:
+    mov dx,offset msg
+    mov ah,09h
+    int 21h
+    mov ax,4C00h
+    int 21h
+`
+};
+PRESETS.factx = [
+  ['; GRUPO 5 - EJERCICIO 5 - FACTORIAL', '; GRUPO 5 - EJERCICIO 5 - FACTORIAL (VERSION EXTENDIDA 0..8)'],
+  ['; Entrada validada: numero entero entre 0 y 5.', '; Entrada validada: numero entero entre 0 y 8.'],
+  ['; 0! = 1 y 5! = 120.', '; 0! = 1 y 8! = 40320 (el mayor que cabe en 16 bits).'],
+  ["(0..5): $'", "(0..8): $'"],
+  ["entre 0 y 5.$'", "entre 0 y 8.$'"],
+  ['; Leer y validar exactamente un digito 0..5.', '; Leer y validar exactamente un digito 0..8.'],
+  ["cmp al,'5'", "cmp al,'8'"]
+].reduce((src,[from,to])=>src.split(from).join(to), PRESETS.fact);
+
+/* ===================== Ensamblador ===================== */
+const R16 = ['ax','bx','cx','dx','si','di','bp','sp'];
+const R8 = {al:['ax',0],ah:['ax',8],bl:['bx',0],bh:['bx',8],cl:['cx',0],ch:['cx',8],dl:['dx',0],dh:['dx',8]};
+const JCC = {
+  jz:f=>f.ZF, je:f=>f.ZF, jnz:f=>!f.ZF, jne:f=>!f.ZF,
+  jc:f=>f.CF, jb:f=>f.CF, jnae:f=>f.CF, jnc:f=>!f.CF, jnb:f=>!f.CF, jae:f=>!f.CF,
+  ja:f=>!f.CF&&!f.ZF, jnbe:f=>!f.CF&&!f.ZF, jbe:f=>f.CF||f.ZF, jna:f=>f.CF||f.ZF,
+  js:f=>f.SF, jns:f=>!f.SF, jo:f=>f.OF, jno:f=>!f.OF,
+  jl:f=>f.SF!==f.OF, jnge:f=>f.SF!==f.OF, jge:f=>f.SF===f.OF, jnl:f=>f.SF===f.OF,
+  jg:f=>!f.ZF&&f.SF===f.OF, jnle:f=>!f.ZF&&f.SF===f.OF, jle:f=>f.ZF||f.SF!==f.OF, jng:f=>f.ZF||f.SF!==f.OF
+};
+const BRANCH = new Set([...Object.keys(JCC),'jmp','call','loop','jcxz']);
+const OPS = new Set(['mov','add','sub','cmp','and','or','xor','test','inc','dec','neg','not','mul','div',
+  'push','pop','xchg','lea','shl','sal','shr','int','ret','nop','hlt',...BRANCH]);
+
+function stripComment(line){
+  let q=null;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(q){ if(c===q) q=null; }
+    else if(c==="'"||c==='"') q=c;
+    else if(c===';') return line.slice(0,i);
+  }
+  return line;
+}
+function splitTop(s){
+  const out=[]; let q=null, d=0, cur='';
+  for(const c of s){
+    if(q){ cur+=c; if(c===q) q=null; continue; }
+    if(c==="'"||c==='"'){ q=c; cur+=c; continue; }
+    if(c==='['||c==='(') d++;
+    if(c===']'||c===')') d--;
+    if(c===','&&d===0){ out.push(cur.trim()); cur=''; continue; }
+    cur+=c;
+  }
+  if(cur.trim()!=='') out.push(cur.trim());
+  return out;
+}
+function parseNum(s){
+  s=s.trim();
+  const m=s.match(/^'(.)'$/)||s.match(/^"(.)"$/);
+  if(m) return m[1].charCodeAt(0);
+  const l=s.toLowerCase();
+  if(/^[0-9][0-9a-f]*h$/.test(l)) return parseInt(l.slice(0,-1),16);
+  if(/^[01]+b$/.test(l)) return parseInt(l.slice(0,-1),2);
+  if(/^[0-9]+d?$/.test(l)) return parseInt(l,10);
+  return NaN;
+}
+
+function assemble(src){
+  const lines=src.split(/\r?\n/);
+  const labels={}, code=[], errors=[];
+  const mem=new Uint8Array(65536);
+  let addr=0x100;
+  const define=(name,type,li)=>{
+    const k=name.toLowerCase();
+    if(labels[k]) errors.push(`Línea ${li+1}: la etiqueta «${name}» ya existe.`);
+    else labels[k]={addr,type};
+  };
+  const evalImm=(s,li)=>{
+    s=s.trim();
+    let v=parseNum(s); if(!isNaN(v)) return v&0xFFFF;
+    const terms=s.match(/[+-]?\s*(?:'[^']*'|[^+-]+)/g)||[];
+    let total=0;
+    for(let t of terms){
+      t=t.trim(); let sign=1;
+      if(t[0]==='+') t=t.slice(1).trim(); else if(t[0]==='-'){ sign=-1; t=t.slice(1).trim(); }
+      if(/^offset\s+/i.test(t)) t=t.replace(/^offset\s+/i,'');
+      let n=parseNum(t);
+      if(isNaN(n)){
+        const lb=labels[t.toLowerCase()];
+        if(!lb) throw new Error(`Línea ${li+1}: símbolo desconocido «${t}».`);
+        n=lb.addr;
+      }
+      total+=sign*n;
+    }
+    return total&0xFFFF;
+  };
+  const dataLines=[];
+  // Pasada 1: direcciones, etiquetas y datos
+  lines.forEach((raw,li)=>{
+    let s=stripComment(raw).trim(); if(!s) return;
+    const lm=s.match(/^([A-Za-z_.@?][\w.@?]*)\s*:(.*)$/);
+    if(lm){ define(lm[1],'code',li); s=lm[2].trim(); if(!s) return; }
+    const toks=s.split(/\s+/), t0=toks[0].toLowerCase(), t1=(toks[1]||'').toLowerCase();
+    if(t1==='proc'){ define(toks[0],'code',li); return; }
+    if(t1==='endp'||t0==='end'||t0.startsWith('.')||t1==='ends'||t1==='segment'||t0==='assume') return;
+    if(t0==='org'){ const v=parseNum(toks[1]||''); if(isNaN(v)) errors.push(`Línea ${li+1}: org inválido.`); else addr=v; return; }
+    const dm=s.match(/^(?:([A-Za-z_.@?][\w.@?]*)\s+)?(db|dw)\s+(.*)$/i);
+    if(dm){
+      const kind=dm[2].toLowerCase();
+      if(dm[1]) define(dm[1], kind==='db'?'byte':'word', li);
+      const start=addr, items=splitTop(dm[3]);
+      let size=0;
+      const count=(it)=>{
+        const dup=it.match(/^(.+?)\s+dup\s*\((.*)\)$/i);
+        if(dup){ const n=parseNum(dup[1]); let inner=0; splitTop(dup[2]).forEach(x=>inner+=count(x)); return n*inner; }
+        const str=it.match(/^'(.*)'$/)||it.match(/^"(.*)"$/);
+        if(str && kind==='db') return str[1].length;
+        return kind==='db'?1:2;
+      };
+      items.forEach(it=>size+=count(it));
+      dataLines.push({li,kind,items,start});
+      addr+=size;
+      return;
+    }
+    const op=t0, rest=s.slice(toks[0].length).trim();
+    code.push({op, args: rest?splitTop(rest):[], line:li, addr, text:s});
+    addr += BRANCH.has(op)?2:(rest?3:1);
+  });
+  const endAddr=addr;
+  // Pasada 2: escribir datos
+  for(const d of dataLines){
+    let a=d.start;
+    const emit=(it)=>{
+      const dup=it.match(/^(.+?)\s+dup\s*\((.*)\)$/i);
+      if(dup){ const n=parseNum(dup[1]); for(let i=0;i<n;i++) splitTop(dup[2]).forEach(emit); return; }
+      const str=it.match(/^'(.*)'$/)||it.match(/^"(.*)"$/);
+      if(str && d.kind==='db' && str[1].length!==1){ for(const ch of str[1]) mem[a++]=ch.charCodeAt(0)&255; return; }
+      let v=0;
+      if(it!=='?'){ try{ v=evalImm(it,d.li); }catch(e){ errors.push(e.message); } }
+      if(d.kind==='db') mem[a++]=v&255; else { mem[a++]=v&255; mem[a++]=(v>>8)&255; }
+    };
+    d.items.forEach(emit);
+  }
+  // Pasada 3: operandos
+  const parseOperand=(s,li)=>{
+    s=s.trim(); let size=null;
+    const pm=s.match(/^(byte|word)\s+ptr\s+(.*)$/i);
+    if(pm){ size=pm[1].toLowerCase()==='byte'?1:2; s=pm[2].trim(); }
+    const low=s.toLowerCase();
+    if(R16.includes(low)) return {k:'reg',name:low,size:2};
+    if(R8[low]) return {k:'reg',name:low,size:1};
+    const bm=s.match(/^([A-Za-z_.@?][\w.@?]*)?\s*\[(.*)\]$/);
+    if(bm || (/^[A-Za-z_.@?][\w.@?]*$/.test(s) && labels[low] && labels[low].type!=='code')){
+      const inner=bm ? ((bm[1]?bm[1]+'+':'')+bm[2]) : s;
+      const terms=inner.replace(/\s+/g,'').match(/[+-]?[^+-]+/g)||[];
+      let base=0; const regs=[]; let lsize=null;
+      for(let t of terms){
+        let sign=1; if(t[0]==='+') t=t.slice(1); else if(t[0]==='-'){ sign=-1; t=t.slice(1); }
+        const tl=t.toLowerCase();
+        if(['bx','si','di','bp'].includes(tl)){ regs.push(tl); continue; }
+        let n=parseNum(t);
+        if(isNaN(n)){
+          const lb=labels[tl];
+          if(!lb) throw new Error(`Línea ${li+1}: símbolo desconocido «${t}».`);
+          n=lb.addr; if(lb.type==='byte') lsize=lsize||1; if(lb.type==='word') lsize=lsize||2;
+        }
+        base+=sign*n;
+      }
+      return {k:'mem', base:base&0xFFFF, regs, size:size||lsize};
+    }
+    return {k:'imm', value:evalImm(s,li)};
+  };
+  for(const ins of code){
+    try{
+      if(!OPS.has(ins.op)) throw new Error(`Línea ${ins.line+1}: instrucción no soportada «${ins.op}».`);
+      if(BRANCH.has(ins.op)){
+        const t=(ins.args[0]||'').replace(/^(short|near ptr|near)\s+/i,'').trim().toLowerCase();
+        const lb=labels[t];
+        if(!lb) throw new Error(`Línea ${ins.line+1}: etiqueta de salto desconocida «${ins.args[0]||''}».`);
+        ins.target=lb.addr;
+      } else {
+        ins.ops=ins.args.map(a=>parseOperand(a,ins.line));
+      }
+    }catch(e){ errors.push(e.message); }
+  }
+  const addrIdx=new Map(); code.forEach((c,i)=>{ if(!addrIdx.has(c.addr)) addrIdx.set(c.addr,i); });
+  return {code, labels, mem, errors, endAddr, addrIdx};
+}
+
+/* ===================== CPU ===================== */
+let prog=null, st=null, dirty=true, expected=null, running=false;
+const $=id=>document.getElementById(id);
+
+function newState(p, kbdText){
+  const queue=[];
+  const lines=kbdText.replace(/\r/g,'').split('\n');
+  if(lines.length && lines[lines.length-1]==='') lines.pop();
+  for(const l of lines){ for(const ch of l) queue.push(ch.charCodeAt(0)&255); queue.push(13); }
+  return {mem:p.mem.slice(), regs:{ax:0,bx:0,cx:0,dx:0,si:0,di:0,bp:0,sp:0xFFFE},
+    f:{ZF:0,SF:0,CF:0,OF:0}, ip:0, steps:0, lines:[''], col:0, queue, done:false, waiting:false, msg:'', kind:''};
+}
+function getReg(n){ if(R16.includes(n)) return st.regs[n]; const [r,sh]=R8[n]; return (st.regs[r]>>sh)&255; }
+function setReg(n,v){
+  if(R16.includes(n)){ st.regs[n]=v&0xFFFF; return; }
+  const [r,sh]=R8[n]; st.regs[r]=(st.regs[r] & (sh?0x00FF:0xFF00)) | ((v&255)<<sh);
+}
+function eaddr(o){ let a=o.base; for(const r of o.regs) a+=st.regs[r]; return a&0xFFFF; }
+function rdW(a){ return st.mem[a&0xFFFF] | (st.mem[(a+1)&0xFFFF]<<8); }
+function wrW(a,v){ st.mem[a&0xFFFF]=v&255; st.mem[(a+1)&0xFFFF]=(v>>8)&255; }
+function rd(o,sz){
+  if(o.k==='reg') return getReg(o.name);
+  if(o.k==='imm') return o.value & (sz===1?0xFF:0xFFFF);
+  const a=eaddr(o); return sz===1 ? st.mem[a] : rdW(a);
+}
+function wr(o,sz,v){
+  if(o.k==='reg') return setReg(o.name,v);
+  if(o.k==='imm') throw new Error('No se puede escribir en un valor inmediato.');
+  const a=eaddr(o); if(sz===1) st.mem[a]=v&255; else wrW(a,v);
+}
+function sizeOf(a,b){
+  if(a&&a.k==='reg') return a.size; if(b&&b.k==='reg') return b.size;
+  if(a&&a.k==='mem'&&a.size) return a.size; if(b&&b.k==='mem'&&b.size) return b.size; return 2;
+}
+function alu(op,x,y,sz){
+  const M=sz===1?0xFF:0xFFFF, S=sz===1?0x80:0x8000, f=st.f; let r;
+  if(op==='add'){ r=x+y; f.CF=r>M?1:0; r&=M; f.OF=((x^r)&(y^r)&S)?1:0; }
+  else if(op==='sub'){ r=(x-y)&M; f.CF=x<y?1:0; f.OF=((x^y)&(x^r)&S)?1:0; }
+  else { r=(op==='and'?x&y:op==='or'?x|y:x^y)&M; f.CF=0; f.OF=0; }
+  f.ZF=r===0?1:0; f.SF=(r&S)?1:0; return r;
+}
+function putc(c){
+  const L=st.lines;
+  if(c===13){ st.col=0; return; }
+  if(c===10){ L.push(' '.repeat(st.col)); return; }
+  if(c===8){ if(st.col>0) st.col--; return; }
+  if(c===7) return;
+  let line=L[L.length-1]; if(line.length<st.col) line=line.padEnd(st.col);
+  L[L.length-1]=line.slice(0,st.col)+String.fromCharCode(c)+line.slice(st.col+1); st.col++;
+}
+function dos(){
+  const ah=(st.regs.ax>>8)&255;
+  switch(ah){
+    case 0x02: { const dl=st.regs.dx&255; putc(dl); setReg('al',dl); return; }
+    case 0x09: { let a=st.regs.dx, n=0; while(st.mem[a]!==36){ putc(st.mem[a]); a=(a+1)&0xFFFF; if(++n>8192) throw new Error('Cadena sin terminador $.'); } setReg('al',36); return; }
+    case 0x01: { if(!st.queue.length) return 'wait'; const c=st.queue.shift(); putc(c); setReg('al',c); return; }
+    case 0x08: { if(!st.queue.length) return 'wait'; setReg('al',st.queue.shift()); return; }
+    case 0x0A: {
+      const k=st.queue.indexOf(13); if(k<0) return 'wait';
+      const chars=st.queue.splice(0,k+1); chars.pop();
+      const a=st.regs.dx, max=st.mem[a], take=chars.slice(0,Math.max(0,max-1));
+      take.forEach((c,i)=>{ st.mem[(a+2+i)&0xFFFF]=c; putc(c); });
+      st.mem[(a+1)&0xFFFF]=take.length; st.mem[(a+2+take.length)&0xFFFF]=13; putc(13); return;
+    }
+    case 0x4C: return 'end';
+    case 0x00: return 'end';
+    default: throw new Error('Servicio INT 21h no soportado: AH='+hex(ah,2)+'h.');
+  }
+}
+function goAddr(a){
+  const i=prog.addrIdx.get(a);
+  if(i===undefined){
+    if(a>=prog.endAddr) return 'fell';
+    throw new Error('Salto a una dirección sin instrucción ('+hex(a,4)+'h).');
+  }
+  st.ip=i;
+}
+function step(){
+  if(st.ip>=prog.code.length) return 'fell';
+  const ins=prog.code[st.ip], o=ins.ops||[], a=o[0], b=o[1];
+  const nextAddr = st.ip+1<prog.code.length ? prog.code[st.ip+1].addr : prog.endAddr;
+  let jump=null;
+  const op=ins.op, sz=sizeOf(a,b), M=sz===1?0xFF:0xFFFF;
+  const need=(n)=>{ if(o.length!==n) throw new Error(`Línea ${ins.line+1}: «${op}» necesita ${n} operando(s).`); };
+  switch(op){
+    case 'mov': need(2); wr(a,sz,rd(b,sz)); break;
+    case 'add': case 'sub': case 'and': case 'or': case 'xor': need(2); wr(a,sz,alu(op,rd(a,sz),rd(b,sz),sz)); break;
+    case 'cmp': need(2); alu('sub',rd(a,sz),rd(b,sz),sz); break;
+    case 'test': need(2); alu('and',rd(a,sz),rd(b,sz),sz); break;
+    case 'inc': case 'dec': { need(1); const cf=st.f.CF; wr(a,sz,alu(op==='inc'?'add':'sub',rd(a,sz),1,sz)); st.f.CF=cf; break; }
+    case 'neg': { need(1); const x=rd(a,sz); wr(a,sz,alu('sub',0,x,sz)); st.f.CF=x!==0?1:0; break; }
+    case 'not': need(1); wr(a,sz,(~rd(a,sz))&M); break;
+    case 'mul': {
+      need(1); const s=rd(a,sz);
+      if(sz===1){ const r=getReg('al')*s; st.regs.ax=r&0xFFFF; st.f.CF=st.f.OF=(r>>8)?1:0; }
+      else { const r=st.regs.ax*s; st.regs.dx=Math.floor(r/65536)&0xFFFF; st.regs.ax=r%65536; st.f.CF=st.f.OF=st.regs.dx?1:0; }
+      break;
+    }
+    case 'div': {
+      need(1); const s=rd(a,sz);
+      if(s===0) throw new Error(`Línea ${ins.line+1}: división entre cero (INT 0).`);
+      if(sz===1){ const n=st.regs.ax, q=Math.floor(n/s); if(q>255) throw new Error(`Línea ${ins.line+1}: desbordamiento en DIV (INT 0).`); setReg('al',q); setReg('ah',n%s); }
+      else { const n=st.regs.dx*65536+st.regs.ax, q=Math.floor(n/s); if(q>65535) throw new Error(`Línea ${ins.line+1}: desbordamiento en DIV (INT 0).`); st.regs.ax=q; st.regs.dx=n%s; }
+      break;
+    }
+    case 'push': need(1); st.regs.sp=(st.regs.sp-2)&0xFFFF; wrW(st.regs.sp,rd(a,2)); break;
+    case 'pop': need(1); wr(a,2,rdW(st.regs.sp)); st.regs.sp=(st.regs.sp+2)&0xFFFF; break;
+    case 'xchg': { need(2); const x=rd(a,sz), y=rd(b,sz); wr(a,sz,y); wr(b,sz,x); break; }
+    case 'lea': need(2); if(b.k!=='mem') throw new Error(`Línea ${ins.line+1}: lea necesita una dirección de memoria.`); wr(a,2,eaddr(b)); break;
+    case 'shl': case 'sal': case 'shr': {
+      const n=b?(rd(b,1)&31):1; let x=rd(a,sz);
+      for(let i=0;i<n;i++){ if(op==='shr'){ st.f.CF=x&1; x=x>>1; } else { st.f.CF=(x&(sz===1?0x80:0x8000))?1:0; x=(x<<1)&M; } }
+      wr(a,sz,x); st.f.ZF=x===0?1:0; st.f.SF=(x&(sz===1?0x80:0x8000))?1:0; break;
+    }
+    case 'int': {
+      need(1); const n=a.value;
+      if(n===0x21){ const r=dos(); if(r==='wait') return 'wait'; if(r==='end'){ st.steps++; return 'end'; } }
+      else if(n===0x20){ st.steps++; return 'end'; }
+      else throw new Error(`Línea ${ins.line+1}: interrupción ${hex(n,2)}h no soportada.`);
+      break;
+    }
+    case 'nop': break;
+    case 'hlt': st.steps++; return 'end';
+    case 'ret': { const r=rdW(st.regs.sp); st.regs.sp=(st.regs.sp+2)&0xFFFF; st.steps++; if(r===0) return 'retpsp'; const g=goAddr(r); return g||'ok'; }
+    case 'jmp': jump=ins.target; break;
+    case 'call': st.regs.sp=(st.regs.sp-2)&0xFFFF; wrW(st.regs.sp,nextAddr); jump=ins.target; break;
+    case 'loop': st.regs.cx=(st.regs.cx-1)&0xFFFF; if(st.regs.cx!==0) jump=ins.target; break;
+    case 'jcxz': if(st.regs.cx===0) jump=ins.target; break;
+    default:
+      if(JCC[op]){ if(JCC[op](st.f)) jump=ins.target; break; }
+      throw new Error(`Línea ${ins.line+1}: instrucción no soportada «${op}».`);
+  }
+  st.steps++;
+  if(jump!==null){ const g=goAddr(jump); if(g) return g; }
+  else st.ip++;
+  return 'ok';
+}
+
+/* ===================== Interfaz ===================== */
+function hex(v,n){ return v.toString(16).toUpperCase().padStart(n,'0'); }
+function prepare(){
+  prog=assemble($('code').value);
+  if(prog.errors.length){
+    st=null; dirty=true;
+    setStatus('err','No se pudo ensamblar:\n'+prog.errors.slice(0,6).join('\n'));
+    $('con').textContent=''; renderRegs(); return false;
+  }
+  st=newState(prog,$('kbd').value); dirty=false; return true;
+}
+function setStatus(kind,text){ const s=$('status'); s.className='status '+(kind||''); s.textContent=text; }
+function render(){
+  const con=$('con');
+  con.textContent = st ? st.lines.join('\n') + (st.waiting?'▌':'') : '';
+  con.scrollTop=con.scrollHeight;
+  renderRegs(); renderVerify();
+  const li=$('lineInfo');
+  if(st && !st.done && prog && st.ip<prog.code.length){ const c=prog.code[st.ip]; li.textContent=`Siguiente: línea ${c.line+1} → ${c.text}`; }
+  else li.textContent='';
+}
+function renderRegs(){
+  const r=st?st.regs:{ax:0,bx:0,cx:0,dx:0,si:0,di:0,bp:0,sp:0xFFFE};
+  const ipAddr = st&&prog&&st.ip<prog.code.length ? prog.code[st.ip].addr : 0;
+  const rows=[['AX',r.ax],['BX',r.bx],['CX',r.cx],['DX',r.dx],['SI',r.si],['DI',r.di],['SP',r.sp],['IP',ipAddr]];
+  $('regs').innerHTML=rows.map(([n,v])=>`<div class="reg"><b>${n}</b><span>${hex(v,4)}h</span> <small>(${v})</small></div>`).join('');
+  const f=st?st.f:{ZF:0,SF:0,CF:0,OF:0};
+  $('flags').innerHTML=['ZF','SF','CF','OF'].map(k=>`<span class="flag ${f[k]?'on':''}">${k}=${f[k]}</span>`).join('')+
+    `<span class="flag">Instrucciones ejecutadas: ${st?st.steps:0}</span>`;
+}
+function renderVerify(){
+  const v=$('verify');
+  if(!expected||!st){ v.hidden=true; return; }
+  const text=st.lines.join('\n');
+  const ok=expected.find.every(s=>text.includes(s));
+  v.hidden=false;
+  v.innerHTML=`Verificación independiente en JavaScript: <b>${esc(expected.label)}</b><br>`+
+    (ok ? '<b>✓ La salida del programa Assembler coincide.</b>' :
+      (st.done||st.waiting ? '<span class="bad">✗ La salida no coincide con lo esperado.</span>' : 'Ejecutando…'));
+}
+function esc(s){ return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function finish(r,err){
+  st.done=true; st.waiting=false; $('cin').disabled=true; running=false;
+  if(err) setStatus('err','Error en tiempo de ejecución: '+err);
+  else if(r==='end') setStatus('ok',`Programa terminado con INT 21h (AH=4Ch). Código de salida: ${st.regs.ax&255}.`);
+  else if(r==='retpsp') setStatus('ok','Programa terminado (RET al sistema).');
+  else if(r==='fell') setStatus('err','El programa llegó al final del código sin terminar con INT 21h / 4Ch.');
+  updatePrintInfo(); render();
+}
+function waitInput(){
+  st.waiting=true; const c=$('cin'); c.disabled=false; c.focus();
+  setStatus('wait','⌨ El programa espera datos por teclado (INT 21h). Escribe en la consola y pulsa Enter.');
+  render();
+}
+function runLoop(){
+  running=true; st.waiting=false; setStatus('','Ejecutando…');
+  const LIMIT=300000; let n=0;
+  try{
+    while(n<LIMIT){
+      const r=step(); n++;
+      if(r==='wait'){ waitInput(); return; }
+      if(r!=='ok'){ finish(r); return; }
+    }
+    st.done=true; running=false;
+    setStatus('err','Se alcanzó el límite de 300 000 instrucciones: posible ciclo infinito.'); render();
+  }catch(e){ finish(null,e.message); }
+}
+function doRun(){
+  if(!prepare()) return;
+  runLoop();
+}
+function doStep(){
+  running=false;
+  if(dirty||!st||st.done){ if(!prepare()) return; }
+  try{
+    const r=step();
+    if(r==='wait'){ waitInput(); return; }
+    if(r!=='ok'){ finish(r); return; }
+    st.waiting=false; $('cin').disabled=true;
+    setStatus('','Paso a paso: pulsa ⏭ para ejecutar la siguiente instrucción.');
+    highlightLine(); render();
+  }catch(e){ finish(null,e.message); }
+}
+function highlightLine(){
+  if(!st||st.ip>=prog.code.length) return;
+  const ln=prog.code[st.ip].line, ta=$('code'), lines=ta.value.split('\n');
+  let start=0; for(let i=0;i<ln;i++) start+=lines[i].length+1;
+  ta.setSelectionRange(start,start+lines[ln].length);
+  const lh=parseFloat(getComputedStyle(ta).lineHeight)||20;
+  ta.scrollTop=Math.max(0,ln*lh-ta.clientHeight/2);
+}
+function doReset(){
+  st=null; dirty=true; running=false; $('cin').disabled=true;
+  setStatus('','Reiniciado. Pulsa ▶ Ejecutar o ⏭ Paso a paso.'); render();
+}
+function loadPreset(key){
+  $('preset').value=key; $('code').value=PRESETS[key]; dirty=true; st=null;
+}
+function updatePrintInfo(){
+  $('phInfo').textContent=`Programa: ${$('preset').selectedOptions[0].text} · Entrada: ${$('kbd').value.trim().split('\n').join(', ')||'(ninguna)'} · ${new Date().toLocaleString('es-CO')}`;
+}
+
+/* Valores esperados calculados aparte en JavaScript */
+const valid255=s=>/^\d{1,3}$/.test(s)&&+s<=255;
+function expFact(n,max){
+  if(/^\d$/.test(n)&&+n<=max){ let f=1; for(let i=2;i<=+n;i++) f*=i; return {label:`${n}! = ${f}`, find:['Factorial = '+f]}; }
+  return {label:`«${n}» no es válido: el programa muestra el error y vuelve a pedir el número`, find:[`ERROR: ingrese un entero entre 0 y ${max}.`]};
+}
+function expCalc3(a,b,c,op){
+  if(![a,b,c].every(valid255)) return {label:'Hay una entrada inválida: el programa la rechaza y la vuelve a pedir', find:['Entrada invalida']};
+  a=+a; b=+b; c=+c;
+  if(op==='+') return {label:`${a} + ${b} + ${c} = ${a+b+c}`, find:['Resultado: '+(a+b+c)]};
+  if(op==='-'){ const v=a-b-c; return {label:`${a} − ${b} − ${c} = ${v}`, find:['Resultado: '+(v<0?'-'+(-v):v)]}; }
+  if(op==='*'){ const p=a*b; if(p>65535||p*c>65535) return {label:`${a} × ${b} × ${c} = ${p*c} (no cabe en 16 bits)`, find:['Desborda 16 bits']}; return {label:`${a} × ${b} × ${c} = ${p*c}`, find:['Resultado: '+(p*c)]}; }
+  if(b===0) return {label:'n2 = 0: división entre cero', find:['Error: divisor cero']};
+  const q1=Math.floor(a/b);
+  if(c===0) return {label:'n3 = 0: división entre cero', find:['Error: divisor cero']};
+  const q=Math.floor(q1/c), r=q1%c;
+  return {label:`(${a} ÷ ${b}) ÷ ${c} → cociente ${q}, residuo final ${r}`, find:[`Resultado: ${q}  residuo final: ${r}`]};
+}
+function expTaller(a,b){
+  if(![a,b].every(valid255)) return {label:'Hay una entrada inválida: el programa la rechaza y la vuelve a pedir', find:['Entrada invalida']};
+  a=+a; b=+b; const find=['Suma: '+(a+b), 'Resta: '+(a-b<0?'-'+(b-a):a-b), 'Producto: '+(a*b)];
+  find.push(b===0?'Error: divisor cero':'Division: '+Math.floor(a/b));
+  let p=1, over=false; for(let i=0;i<b;i++){ p*=a; if(p>65535){ over=true; break; } }
+  find.push(over?'Potencia: Desborda 16 bits':'Potencia: '+p);
+  return {label:find.join(' · '), find};
+}
+
+$('bFact').onclick=()=>{
+  const n=$('fn').value.trim(), v=$('fver').value;
+  loadPreset(v); $('kbd').value=n; expected=expFact(n, v==='factx'?8:5); doRun();
+};
+$('bCalc3').onclick=()=>{
+  const a=$('n1').value.trim(), b=$('n2').value.trim(), c=$('n3').value.trim(), op=$('op').value;
+  loadPreset('calc3'); $('kbd').value=[a,b,c,op].join('\n'); expected=expCalc3(a,b,c,op); doRun();
+};
+$('bTaller').onclick=()=>{
+  const a=$('ta').value.trim(), b=$('tb').value.trim();
+  loadPreset('taller'); $('kbd').value=[a,b].join('\n'); expected=expTaller(a,b); doRun();
+};
+$('preset').onchange=e=>{ loadPreset(e.target.value); expected=null; $('kbd').value=''; doReset(); };
+$('code').addEventListener('input',()=>{ dirty=true; expected=null; });
+$('kbd').addEventListener('input',()=>{ expected=null; });
+$('bRun').onclick=()=>{ doRun(); };
+$('bStep').onclick=doStep;
+$('bReset').onclick=doReset;
+$('bPrint').onclick=()=>{ updatePrintInfo(); window.print(); };
+$('cin').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!st||!st.waiting) return;
+  const t=e.target.value; e.target.value='';
+  for(const ch of t) st.queue.push(ch.charCodeAt(0)&255); st.queue.push(13);
+  st.waiting=false; e.target.disabled=true;
+  if(running) runLoop(); else doStep();
+});
+
+loadPreset('fact'); $('kbd').value='5'; render();
+
+/* Ejecución automática desde la dirección, p. ej. Emulador_Assembler_8086.html#fact=5,
+   #factx=8, #calc3=20,5,3,*  o  #taller=5,3 */
+(function(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  const go=h.match(/^ir=(fact|calc3|taller)$/);
+  if(go){
+    const card={fact:'fn',calc3:'n1',taller:'ta'}[go[1]];
+    const el=$(card); el.closest('.card').style.boxShadow='0 0 0 4px #FFE45C';
+    el.scrollIntoView({block:'center'}); el.focus(); el.select(); return;
+  }
+  const m=h.match(/^(fact|factx|calc3|taller)=(.*)$/);
+  if(!m) return;
+  const v=m[2].split(',');
+  if(m[1]==='fact'||m[1]==='factx'){ $('fver').value=m[1]; $('fn').value=v[0]; $('bFact').click(); }
+  else if(m[1]==='calc3'){ $('n1').value=v[0]; $('n2').value=v[1]; $('n3').value=v[2]; $('op').value=v[3]; $('bCalc3').click(); }
+  else { $('ta').value=v[0]; $('tb').value=v[1]; $('bTaller').click(); }
+})();
+</script>
+</body>
+</html>
